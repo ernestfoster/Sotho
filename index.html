@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SeSotho Learner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1208; --surface: #241a0a; --card: #2e2010; --gold: #e8a831;
+    --gold-light: #f5c96a; --green: #4caf76; --text: #f0e6d0; --muted: #9a8870;
+    --border: #3d2e14; --accent: #c46a2a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', sans-serif; min-height: 100vh; max-width: 480px; margin: 0 auto; }
+
+  .header { background: linear-gradient(160deg,#2e1a05,#1a1208); padding: 20px 20px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .app-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold); }
+  .app-subtitle { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+  .progress-bar-wrap { margin-top: 14px; }
+  .progress-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; letter-spacing: 1px; text-transform: uppercase; }
+  .progress-bar { background: var(--border); border-radius: 4px; height: 5px; overflow: hidden; }
+  .progress-fill { background: linear-gradient(90deg,var(--gold),var(--accent)); height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 97px; z-index: 40; }
+  .tab-btn { flex: 1; padding: 12px 4px; background: none; border: none; color: var(--muted); font-family: 'Source Sans 3', sans-serif; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  .lesson-list { padding: 16px 16px 80px; }
+  .section-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding: 12px 4px 8px; }
+  .lesson-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 14px; }
+  .lesson-card:active { transform: scale(0.98); }
+  .lesson-card.done { border-color: #2a4535; background: #1e2d22; }
+  .lesson-card.has-audio { border-left: 3px solid var(--gold); }
+  .lesson-card.done.has-audio { border-left: 3px solid var(--green); }
+  .lesson-num { width: 36px; height: 36px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--gold); flex-shrink: 0; }
+  .lesson-card.done .lesson-num { background: #2a4535; color: var(--green); }
+  .lesson-info { flex: 1; min-width: 0; }
+  .lesson-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .lesson-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .lesson-meta { font-size: 11px; color: var(--accent); margin-top: 3px; }
+  .audio-badge { font-size: 11px; color: var(--gold); background: rgba(232,168,49,0.12); padding: 2px 7px; border-radius: 10px; display: inline-block; margin-top: 3px; }
+
+  /* LESSON DETAIL */
+  .lesson-view { display: none; }
+  .lesson-view.active { display: block; }
+  .lesson-header { padding: 16px 16px 0; position: sticky; top: 97px; z-index: 40; background: var(--bg); }
+  .back-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 7px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; font-family: 'Source Sans 3', sans-serif; transition: all 0.2s; }
+  .back-btn:active { background: var(--border); }
+  .lesson-title-bar { padding: 14px 16px 0; border-bottom: 1px solid var(--border); }
+  .lesson-title-bar h2 { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold); }
+  .lesson-title-bar p { font-size: 13px; color: var(--muted); margin-top: 3px; padding-bottom: 12px; }
+
+  /* AUDIO PLAYER */
+  .audio-player {
+    margin: 0 16px 0;
+    background: linear-gradient(135deg, #2e1f06, #1e1508);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .audio-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .audio-controls { display: flex; align-items: center; gap: 12px; }
+  .play-btn {
+    width: 44px; height: 44px; border-radius: 50%; background: var(--gold);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0; transition: all 0.2s;
+  }
+  .play-btn:active { transform: scale(0.95); background: var(--accent); }
+  .audio-progress-wrap { flex: 1; }
+  .audio-time { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .audio-bar { background: var(--border); border-radius: 4px; height: 6px; cursor: pointer; position: relative; }
+  .audio-fill { background: var(--gold); height: 100%; border-radius: 4px; width: 0%; transition: width 0.1s linear; pointer-events: none; }
+  .audio-speed { background: none; border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'Source Sans 3', sans-serif; }
+  .audio-speed.active { border-color: var(--gold); color: var(--gold); }
+
+  .section-tabs { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; }
+  .section-tabs::-webkit-scrollbar { display: none; }
+  .sec-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; font-family: 'Source Sans 3', sans-serif; transition: all 0.2s; flex-shrink: 0; }
+  .sec-btn.active { background: var(--gold); color: #1a1208; border-color: var(--gold); font-weight: 600; }
+
+  .vocab-grid { padding: 8px 16px 80px; }
+  .vocab-header { display: flex; gap: 4px; font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding: 0 14px 8px; margin-bottom: 8px; }
+  .vocab-header span:first-child { flex: 1; }
+  .vocab-header span:nth-child(2) { flex: 1; text-align: center; }
+  .vocab-header span:last-child { flex: 1; text-align: right; }
+  .vocab-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr 4px 1fr 4px 1fr; gap: 8px; align-items: center; }
+  .vocab-af { font-size: 14px; font-weight: 600; color: var(--text); }
+  .vocab-en { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .vocab-st { font-size: 14px; font-weight: 600; color: var(--gold); text-align: right; }
+  .vocab-div { width: 1px; background: var(--border); height: 28px; }
+
+  .dialogue-list { padding: 8px 16px 80px; }
+  .dialogue-block { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+  .dialogue-af { padding: 11px 14px 8px; font-size: 15px; font-weight: 600; color: var(--text); border-bottom: 1px solid var(--border); }
+  .dialogue-en { padding: 6px 14px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .dialogue-st { padding: 10px 14px 11px; font-size: 15px; color: var(--gold-light); font-weight: 600; background: rgba(232,168,49,0.06); }
+  .mark-done-btn { width: 100%; margin-top: 16px; margin-bottom: 4px; padding: 15px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Source Sans 3', sans-serif; }
+
+  .quiz-area { padding: 16px 16px 80px; }
+  .quiz-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  .quiz-q-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .quiz-question { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 18px; line-height: 1.4; }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 13px 16px; font-size: 15px; color: var(--text); cursor: pointer; text-align: left; font-family: 'Source Sans 3', sans-serif; transition: all 0.2s; }
+  .quiz-opt:active { transform: scale(0.99); }
+  .quiz-opt.correct { background: #1e3d2a; border-color: var(--green); color: var(--green); }
+  .quiz-opt.wrong { background: #3d1a1a; border-color: #c44; color: #e88; }
+  .quiz-feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; display: none; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct-fb { background: #1a3024; color: var(--green); }
+  .quiz-feedback.wrong-fb { background: #3d1a1a; color: #e88; }
+  .next-btn { width: 100%; margin-top: 14px; padding: 14px; background: var(--gold); color: #1a1208; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Source Sans 3', sans-serif; display: none; }
+  .next-btn.show { display: block; }
+  .quiz-score { text-align: center; padding: 20px; font-size: 14px; color: var(--muted); }
+  .quiz-score span { color: var(--gold); font-weight: 600; font-size: 18px; }
+  .quiz-done-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px 20px; text-align: center; }
+  .quiz-done-icon { font-size: 48px; margin-bottom: 12px; }
+  .quiz-done-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold); margin-bottom: 8px; }
+  .quiz-done-sub { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  .retry-btn { background: none; border: 1px solid var(--gold); color: var(--gold); padding: 11px 24px; border-radius: 8px; font-size: 14px; cursor: pointer; font-family: 'Source Sans 3', sans-serif; }
+
+  .overview-page { padding: 16px 16px 80px; }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+  .stat-num { font-family: 'Playfair Display', serif; font-size: 30px; color: var(--gold); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .tip-card { background: linear-gradient(135deg,#2e1f06,#1e1508); border: 1px solid var(--gold); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .tip-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  .tip-text { font-size: 14px; color: var(--text); line-height: 1.6; }
+  .highlight { color: var(--gold-light); font-weight: 600; }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 60; }
+  .nav-btn { flex: 1; padding: 12px 4px 10px; background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); font-family: 'Source Sans 3', sans-serif; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .nav-btn .icon { font-size: 20px; }
+  .nav-btn.active { color: var(--gold); }
+  .page { display: none; }
+  .page.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="app-title">SeSotho Learner</div>
+      <div class="app-subtitle">Suid-Sotho · Southern Sotho</div>
+    </div>
+    <div style="font-size:28px">🌍</div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-label">Overall Progress · <span id="prog-text">0 / 40 lessons</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showPage('lessons')">📚 Lessons</button>
+  <button class="tab-btn" onclick="showPage('overview')">🏠 About</button>
+</div>
+
+<div class="page active" id="page-lessons">
+  <div id="lesson-list-view">
+    <div class="lesson-list" id="lesson-list"></div>
+  </div>
+  <div id="lesson-detail-view" class="lesson-view">
+    <div class="lesson-header">
+      <button class="back-btn" onclick="closeLesson()">← Back</button>
+    </div>
+    <div class="lesson-title-bar">
+      <h2 id="detail-title"></h2>
+      <p id="detail-sub"></p>
+    </div>
+    <div id="audio-player-wrap"></div>
+    <div class="section-tabs">
+      <button class="sec-btn active" onclick="showSection('vocab')">Vocabulary</button>
+      <button class="sec-btn" onclick="showSection('dialogue')">Dialogue</button>
+      <button class="sec-btn" onclick="showSection('quiz')">Quiz</button>
+    </div>
+    <div id="section-vocab" class="vocab-grid"></div>
+    <div id="section-dialogue" class="dialogue-list" style="display:none"></div>
+    <div id="section-quiz" class="quiz-area" style="display:none"></div>
+  </div>
+</div>
+
+<div class="page" id="page-overview">
+  <div class="overview-page">
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num" id="ov-done">0</div><div class="stat-label">Completed</div></div>
+      <div class="stat-card"><div class="stat-num">40</div><div class="stat-label">Total Lessons</div></div>
+      <div class="stat-card"><div class="stat-num">40</div><div class="stat-label">Audio Files</div></div>
+      <div class="stat-card"><div class="stat-num" id="ov-pct">0%</div><div class="stat-label">Progress</div></div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-title">🎧 Using the Audio</div>
+      <div class="tip-text">
+        Lessons with a <span class="highlight">gold border</span> have native speaker audio. Tap the <span class="highlight">▶ Play</span> button inside the lesson to hear the full lesson pronounced correctly.<br><br>
+        Use the <span class="highlight">speed control</span> (0.75×) to slow down tricky pronunciations. The audio covers vocabulary, dialogues and practice sentences — exactly as in the original course.
+      </div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-title">💡 Pronunciation Tips</div>
+      <div class="tip-text">
+        <span class="highlight">hl</span> — breathy "tl" (e.g. <i>hlwekisa</i>)<br>
+        <span class="highlight">ts</span> — sharp "ts" as in "bits"<br>
+        <span class="highlight">tj</span> — like "ch" in church<br>
+        <span class="highlight">ph</span> — aspirated "p" (burst of air)<br>
+        <span class="highlight">th</span> — aspirated "t" (not English "th")<br><br>
+        <b>Plurals:</b> Add <span class="highlight">di-</span> before the word.<br><br>
+        <b>Tip:</b> 30 min daily beats 3 hours once a week!
+      </div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-title">📖 About</div>
+      <div class="tip-text">
+        Designed by <span class="highlight">Franco Fourie</span>, linguistic advisor Dr. D.G. Rossouw. Narrated by Christopher Pudumo & Thikhui Phakisi of <span class="highlight">Radio Sesotho</span>.<br><br>
+        Southern Sotho is spoken in the <span class="highlight">Free State</span> and Lesotho. ~1,200 word vocabulary across 40 lessons.
+      </div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-title">🔤 How to Use</div>
+      <div class="tip-text">
+        1. <span class="highlight">Listen</span> to the audio first — hear the native pronunciation<br>
+        2. Study <span class="highlight">Vocabulary</span> — learn the words<br>
+        3. Read <span class="highlight">Dialogue</span> — words in context<br>
+        4. Take the <span class="highlight">Quiz</span> — test yourself<br>
+        5. Mark lessons done as you progress!
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-lessons" onclick="showPage('lessons')"><span class="icon">📚</span>Lessons</button>
+  <button class="nav-btn" id="nav-overview" onclick="showPage('overview')"><span class="icon">🏠</span>About</button>
+</div>
+
+<script>
+// Audio file map: lesson id → filename in audio/ folder
+const AUDIO = {
+  1:  "01_Lesson_1_-_Common_Courtesies_1.mp3",
+  2:  "02_Lesson_2_-_Common_Courtesies_1.mp3",
+  3:  "03_Lesson_3_-_At_the_Meal.mp3",
+  4:  "04_Lesson_4_-_Food.mp3",
+  5:  "05_Lesson_5_-_The_Kitchen.mp3",
+  6:  "06_Lesson_6_-_The_House.mp3",
+  7:  "07_Lesson_7_-_The_Bedroom.mp3",
+  8:  "08_Lesson_8_-_The_Lounge.mp3",
+  9:  "09_Lesson_9_-_The_Diningroom.mp3",
+  10: "10_Lesson_10_-_The_TV_room.mp3",
+  11: "11_Lesson_11_-_The_Study.mp3",
+  12: "12_Lesson_12_-_The_Bathroom.mp3",
+  13: "13_Lesson_13_-_The_Toilet.mp3",
+  14: "14_Lesson_14_-_The_Balcony.mp3",
+  15: "15_Lesson_15_-_The_Foyer.mp3",
+  16: "16_Lesson_16_-_The_Garage.mp3",
+  17: "17_Lesson_17_-_Flower_Garden.mp3",
+  18: "18_Lesson_18_-_Vegetable_Garden.mp3",
+  19: "19_Lesson_19_-_Service_Station.mp3",
+  20: "20_Lesson_20_-_The_Town.mp3",
+  21: "21_Lesson_21_-_The_Outfitter_s_Sho.mp3",
+  22: "22_Lesson_22_-_The_Post_Office.mp3",
+  23: "23_Lesson_23_-_The_Butchery.mp3",
+  24: "24_Lesson_24_-_The_Building_Site.mp3",
+  25: "25_Lesson_25_-_Bodyparts.mp3",
+  26: "26_Lesson_26_-_Days_of_the_week.mp3",
+  27: "27_Lesson_27_-_Months_of_the_year.mp3",
+  28: "28_Lesson_28_-_Seasons.mp3",
+  29: "29_Lesson_29_-_Time.mp3",
+  30: "30_Lesson_30_-_Count.mp3",
+  31: "31_Lesson_31_-_Colours.mp3",
+  32: "32_Lesson_32_-_Direction.mp3",
+  33: "33_Lesson_33_-_Times.mp3",
+  34: "34_Lesson_34_-_The_Hospital.mp3",
+  35: "35_Lesson_35_-_Diagnosis.mp3",
+  36: "36_Lesson_36_-_The_Church.mp3",
+  37: "37_Lesson_37__-_The_School.mp3",
+  38: "38_Lesson_38_-_The_Station.mp3",
+  39: "39_Lesson_39_-_The_Farm.mp3",
+  40: "40_Lesson_40_-_The_Salesman.mp3"
+};
+
+const LESSONS = [
+  {id:1,title:"Common Courtesies",sub:"Aanspreekvorme",vocab:[["Goeie dag","Good day","Dumela"],["Jy","You","Wena"],["Hoe gaan dit?","How are you?","O Kae?"],["Ek","I","Nna"],["Met my","With me","Le nna"],["Gaan goed","I'm fine","Ke sa phela"],["Dankie","Thank you","Ke a leboha"],["Vrede","Peace","Kgotso"],["Wie","Who","Mang"],["Is","Is","Ke"],["Woon","Stay/Live","Ahile / Dula"],["Waar","Where","Ho kae"],["Bly","Stay","Sala"],["Ja","Yes","E"],["Loop","Go","Tsamaya"],["Mooi","Well","Hantle"]],dialogue:[["Goeie dag Piet","Good day Piet","Dumela Piet"],["Hoe gaan dit met jou?","How are you?","Wena o kae Piet?"],["Dit gaan goed met my","I'm fine","Ke sa phela"],["Vrede met jou John","Peace to you John","Kgotso John"],["Dankie Piet","Thank you Piet","Ke a leboha Piet"],["Wie is jy?","Who are you?","Wena o mang?"],["Ek is Sara","I am Sara","Ke Sara"],["Waar woon jy?","Where do you live?","O ahile kae?"],["Ek woon in Johannesburg","I live in Johannesburg","Ke ahile Gauteng"],["Bly lekker","Stay well","Sala hantle"],["Ja, loop mooi","Yes, go well","E, tsamaya hantle"]]},
+  {id:2,title:"People & Titles",sub:"Aanspreekvorme",vocab:[["Moeder","Mother","Mme"],["Vader","Father","Ntate"],["Suster","Sister","Kgaitsedi"],["Broer","Brother","Moholwane"],["Oom","Uncle","Malome"],["Tannie","Aunt","Rakgadi"],["Neef/Niggie","Cousin","Motswala"],["Dominee","Reverend","Moruti"],["Dokter","Doctor","Ngaka"],["Landdros","Magistrate","Moahlodi"],["Onderwyser","Teacher","Mosuwe"],["Meneer","Sir","Monghadi"],["Mevrou","Madam","Mofumahadi"],["Vrou","Woman","Mosadi"],["Ons","We","Rona"],["Julle","You (pl)","Lona"],["Hulle","They","Bona"],["Sy/Hy","She/He","Yena"]],dialogue:[["Goeie dag Moeder","Good day Mother","Dumela Mme"],["Goeie dag Vader","Good day Father","Dumela Ntate"],["Goeie dag Broer","Good day Brother","Dumela Moholwane"],["Goeie dag Dominee","Good day Reverend","Dumela Moruti"],["Goeie dag Dokter","Good day Doctor","Dumela Ngaka"],["Wie is jy?","Who are you?","Wena o Mang?"],["Dit is Vader","It is Father","Ke Ntate"],["Waar is die Dokter?","Where is the Doctor?","Ngaka e kae?"],["Die Dokter is by die hospitaal","The Doctor is at the hospital","Ngaka e sepetlele"]]},
+  {id:3,title:"At the Meal",sub:"By die Ete",vocab:[["Tafel","Table","Tafole"],["Stoel","Chair","Setulo"],["Tafeldoek","Tablecloth","Lesela la tafole"],["Mes","Knife","Thipa"],["Vurk","Fork","Fereko"],["Lepel","Spoon","Kgaba"],["Koppie","Cup","Kopi"],["Piering","Saucer","Pirinki"],["Teelepel","Teaspoon","Kgabana"],["Grootbord","Dinner plate","Boroto e kgolo"],["Kleinbordjie","Side plate","Boroto e nyenyane"],["Servet","Napkin","Seiphumodi"],["Teepot","Teapot","Pitsana ya tee"],["Suikerpot","Sugar pot","Setshelo ya tswekere"],["Soutpot","Salt pot","Pitsana ya letswai"]],dialogue:[["Is die tafel gedek?","Has the table been laid?","Ana tafole e se e lokisitswe?"],["Het elke persoon 'n mes en vurk?","Does everyone have a knife and fork?","A e mong le e mong o na le thipa le fereko?"],["Bring teelepels","Bring some teaspoons","Tlisa dikgabana"],["Is die kos gaar?","Is the food ready?","A na dijo di butswitse?"],["Is die kos lekker?","Is the food tasty?","E Kaba dijo di monate?"],["Sit die grootborde in die oond","Put the dinner plates in the oven","Kenya boroto e kgolo ka ontong"],["Gee die sout- en peperpot aan","Pass the salt and pepper","Tlisa letswai le pepere kwano"]]},
+  {id:4,title:"Food",sub:"Voedsel",vocab:[["Brood","Bread","Bohobe"],["Botter","Butter","Sereledi"],["Pap","Porridge","Mopharathetana"],["Melk","Milk","Lebese"],["Vleis","Meat","Nama"],["Wors","Sausage","Boroso"],["Spek","Bacon","Sepeke"],["Eiers","Eggs","Mahe"],["Kool","Cabbage","Khabetjhe"],["Spinasie","Spinach","Sepenetjhe"],["Wortels","Carrots","Dihwete"],["Aartappels","Potatoes","Ditapole"],["Uie","Onions","Anyanese"],["Koffie","Coffee","Kofi"],["Tee","Tea","Tee"],["Suiker","Sugar","Tswekere"],["Sout","Salt","Letswai"],["Peper","Pepper","Pepere"],["Bredie","Stew","Setjhu"],["Boontjies","Beans","Dinawa"]],dialogue:[["Sit brood op die tafel","Put bread on the table","Beha bohobe hodima tafole"],["Gooi melk oor die pap","Add milk to the porridge","Tshela lebese papeng"],["Ek wil net vleis hê","I only want meat","Nna ke batla nama fela"],["Spek en eiers is lekker","Bacon and eggs are delicious","Sepeke le mahe dimonate"],["Kool en spinasie is gesond","Cabbage and spinach are healthy","Khabetjhe le sepenetjhe di molemo"],["Ek wil nie uie eet nie","I don't want onions","Ha ke rate ho ja anyanese"],["Het julle lekker geëet?","Did you enjoy the food?","Ana le jele hamonate na?"]]},
+  {id:5,title:"The Kitchen",sub:"Die Kombuis",vocab:[["Borde","Plates","Diboroto"],["Koppies","Cups","Dikopi"],["Pierings","Saucers","Dipirinki"],["Potte","Pots","Dipitsa"],["Panne","Pans","Dipane"],["Bakke","Bowls","Mabaka"],["Seep","Soap","Sesepa"],["Vadoek","Dishcloth","Lesela la dijana"],["Mikrogolfoond","Microwave","Setofo se bakelang"],["Stoof","Stove","Setofu"],["Yskas","Fridge","Sehatsetsi"],["Vrieskas","Deepfreeze","Sehatsetsi-hadi"],["Besem","Broom","Lefielo"],["Kas","Cupboard","Lekase"]],dialogue:[["Die borde, koppies en pierings is in die kas","The plates, cups and saucers are in the cupboard","Diboroto, dikopi le dipirinki di ka lekaseng"],["Gooi seep in die water","Put soap in the water","Tshela sesepa ka dijaneng"],["Sit die vleis op die stoof","Put the meat on the stove","Beha nama hodima setofu"],["Haal melk uit die yskas","Fetch milk from the fridge","Ntsha lebese ka sehatsetsing"],["Was die skottelgoed mooi skoon","Wash the dishes properly","Hlwekisa dijana hantle"],["Wie gaan afdroog?","Who is going to dry up?","Ke mang ya tla hlakola?"]]},
+  {id:6,title:"The House",sub:"Die Huis",vocab:[["Slaapkamer","Bedroom","Phaposi ya borobalo"],["Sitkamer","Lounge","Phaposi ya ho qhanolla"],["Eetkamer","Diningroom","Phaposi ya ho jela"],["Kombuis","Kitchen","Phaposi ya bophehelo"],["Badkamer","Bathroom","Phaposi ya ho tolla"],["Toilet","Toilet","Ntlwana"],["Motorhuis","Garage","Karatjhe"],["Balkon","Balcony","Setutswana sa ho phomola"],["Voorportaal","Hallway","Setutswana se ka pele"],["Studeerkamer","Study","Phaposi ya ho balla"]],dialogue:[["Ons huis is groot","Our house is large","Ntlo eso e Kgolo"],["Daar is vier slaapkamers","There are four bedrooms","Ho na le phaposi tse nne tsa borobalo"],["Die sitkamer is vol meubels","The lounge is full of furniture","Phaposi ya ho qhanolla e tletse thepa"],["Die kombuis is baie groot","The kitchen is very large","Phaposi ya bophehelo e kgolo haholo"],["Ons sit saans op die balkon en gesels","At night we sit on the balcony","Mantsiboya redula setutswaneng re ntse re qoqa"]]},
+  {id:7,title:"The Bedroom",sub:"Die Slaapkamer",vocab:[["Bed","Bed","Bethe"],["Kussings","Pillows","Mesamo"],["Lakens","Sheets","Masela a bethe"],["Komberse","Blankets","Dikobo"],["Deken","Bedspread","Tekene"],["Duvet","Duvet","Juvete"],["Spieëlkas","Dressing table","Sepilekase"],["Kaste","Cupboards","Makase"],["Mat","Carpet","Mmete"]],dialogue:[["Julle moet die bed opmaak","You must make the bed","Le lokela ho alola bethe"],["Trek blou lakens oor die bed","Put blue sheets on the bed","Beha dilakane tse bolou hodima bethe"],["Gooi net een kombers oor die bed","Put only one blanket on the bed","Apesa ka kobo e le Nngwe fela"],["Sluit die kaste toe","Lock the cupboards","Kwala makase"]]},
+  {id:8,title:"The Lounge",sub:"Die Sitkamer",vocab:[["Bank","Sofa","Banka"],["Stoele","Chairs","Ditulo"],["Koffie tafel","Coffee table","Tafole ya kofi"],["Gordyne","Curtains","Dikgaretene"],["Kussings","Cushions","Mesamo"]],dialogue:[["Sit die kussings op die bank reg","Straighten the cushions on the sofa","Beha mesamo hantle hodima banka"],["Skuif die stoele reg","Put the chairs in their places","Tjhetjhisa ditulo hantle"],["Sit die koffie tafel in die middel","Put the coffee table in the middle","Beha tafole ya kofi mahareng a phaposi"],["Trek die gordyne oop","Pull the curtains open","Bula dikgaretene"]]},
+  {id:9,title:"The Dining Room",sub:"Die Eetkamer",vocab:[["Eetkamerstel","Dining suite","Disebediswa"],["Buffet","Sideboard","Bufete"],["Tafeldoek","Tablecloth","Lesela la tafole"]],dialogue:[["Die eetkamerstel het ses stoele en 'n ronde tafel","The dining suite has six chairs and a round table","Thepa ya phaposi ya ho jela e na le ditulo tse tsheletseng"],["Die buffet staan in die hoek","The sideboard is in the corner","Bufete e eme khoneng"],["Die tafeldoek is rond","The tablecloth is round","Lesela la tafole la kgidikwenyane"]]},
+  {id:10,title:"The TV Room",sub:"Die TV Kamer",vocab:[["Boekrak","Bookshelf","Sefalo sa dibuka"],["Bank","Sofa","Banka"],["TV","TV","Televishine"],["Luidspreker","Speaker","Disepikare"]],dialogue:[["Daar is 'n groen bank in die TV kamer","There is a green sofa in the TV room","Ho na le banka e tala ka phaposing ya televishine"],["Ons boekrak is vol boeke","Our bookshelf is filled with books","Sefalo se tletse dibuka"],["Die Hoëtroustel het groot luidsprekers","The Hi-Fi has big speakers","Seyalemoya se na le disepikare tse kgolo"]]},
+  {id:11,title:"The Study",sub:"Die Studeerkamer",vocab:[["Lessenaar","Desk","Tafolana"],["Dagboek","Diary","Buka ya letsatsi"],["Almanak","Calendar","Alemanaka"],["Kabinet","Cabinet","Kabinete"],["Kluis","Safe","Tshepe e hakang"]],dialogue:[["Die stoel staan by die lessenaar","The chair is next to the desk","Setulo se mabapa le tafolana"],["Die dagboek lê op die lessenaar","The diary is on the desk","Buka ya letsatsi e hodima tafolana"],["Die almanak hang teen die muur","The calendar hangs on the wall","Alemanaka e hakilwe leboteng"]]},
+  {id:12,title:"The Bathroom",sub:"Die Badkamer",vocab:[["Bad","Bath","Bate"],["Stort","Shower","Ho tola"],["Waslap","Face cloth","Mhowashe"],["Seep","Soap","Sesepa"],["Sjampoe","Shampoo","Shampu"],["Tandepasta","Toothpaste","Sesepa sa meno"],["Tandeborsel","Toothbrush","Borosolo ya meno"],["Kam","Comb","Kama"],["Handdoek","Towel","Lesela la matsoho"]],dialogue:[["Julle moet die bad skoon maak","You must clean the bath","Le lokela ho hlwekisa bate"],["Dit is lekker om te stort","It is nice to take a shower","Ho manate ho tola"],["Ek was myself met 'n waslap","I wash myself with a face cloth","Ke itlhatswa ka lesela la ho hlapa"],["Gebruik sjampoe om jou hare te was","Use shampoo to wash your hair","Sebedisa shampu moriring ha o hlatswa"]]},
+  {id:13,title:"The Toilet",sub:"Die Toilet",vocab:[["Toilet","Toilet","Ntlwana"],["Papier","Paper","Pampiri"],["Reukweerder","Air freshener","Sethibela monko"]],dialogue:[["Spoel die toilet as jy klaar is","Flush the toilet when finished","Pudutsa ntlwana ha o qetile"],["Daar is ekstra toiletpapier agter die deur","Extra toilet paper is behind the door","Ho sana le pampiri ya ntlwana hape kamora lemati"]]},
+  {id:14,title:"The Balcony",sub:"Die Balkon",vocab:[["Sement","Cement","Semente"],["Tralies","Railings","Ditsehetsi"],["Blompotte","Flowerpots","Pitsana tsa dipalesa"]],dialogue:[["Die balkon is van sement gemaak","The balcony is made of cement","Setutswana sa ho phomola se e ntswe ka semente"],["Daar is tralies om die balkon","There are railings around the balcony","Setutswana sa ho phomola se na le ditshehetsi"]]},
+  {id:15,title:"The Hallway",sub:"Die Voorportaal",vocab:[["Hoederak","Hat rail","Sefala sa dikatiba"],["Mat","Carpet","Mmete"],["Teëls","Tiles","Dithaele"]],dialogue:[["Daar hang vier hoede aan die hoederak","There are four hats on the hat rail","Ho na le katiba tse nne sefaleng sa dikatiba"],["Die vloer is met teëls uitgelê","There are tiles on the floor","Fuluru e entswe ka dithaele"],["Die mat is mooi skoon","The carpet is clean","Mmete o hlwekile hantle"]]},
+  {id:16,title:"The Garage",sub:"Die Motorhuis",vocab:[["Gereedskap","Tools","Disebediswa tse lokisang"],["Rakke","Shelves","Diraka"],["Roldeure","Roll doors","Mamati a rolang"]],dialogue:[["In die motorhuis is 'n Audi, Golf en Volkswagen","In the garage are an Audi, Golf and VW","Ka karatjheng ho na le mefuta e meraro ya makoloi"],["Die gereedskap is in die rakke gepak","The tools are on the shelves","Disebidswa tse lokisang di behwe rakeng"],["Die roldeur is bruin geverf","The roll-door is painted brown","Lemati le rolang le ferefuwe bosootho"]]},
+  {id:17,title:"The Flower Garden",sub:"Die Blomtuin",vocab:[["Blomme","Flowers","Dipalesa"],["Gras","Grass","Jwang"],["Kraan","Tap","Pompo"],["Tuinslang","Hosepipe","Lethompo"],["Graaf","Spade","Kgarafu"],["Heining","Fence","Terata"],["Kunsmis","Fertilizer","Manyolo"],["Blare","Leaves","Mahlaku"],["Grond","Soil","Mobu"]],dialogue:[["Jy moet die blomme nat spuit","You must water the flowers","O lokela ho nosetsa dipalesa"],["Ek sal môre die gras sny","I will mow the lawn tomorrow","Ke tla kuta jwang hosane"],["Bring die tuinvurk en die graaf","Bring the fork and spade","Tlisa gafole le kgarafu"],["Hark die blare bymekaar","Rake the leaves together","Haraka mahlaku hammoho"],["Strooi kunsmis oor die grond","Spread fertilizer over the soil","Hasa manyolo mobung"]]},
+  {id:18,title:"The Vegetable Garden",sub:"Die Groentetuin",vocab:[["Aartappels","Potatoes","Ditapole"],["Beet","Beetroot","Bete"],["Kool","Cabbage","Kabetjhe"],["Wortels","Carrots","Dihwete"],["Spinasie","Spinach","Sepenetjhe"],["Uie","Onions","Hanyanese"],["Boontjies","Beans","Dinawa"]],dialogue:[["Die groente is in beddings gesaai","The vegetables are sown in beds","Meroho e lenngwe ho ya ka mekga"],["Die groente is regtig mooi","The vegetables are really fine","Meroho e metle e le ka nnete"],["Ons behoort 'n goeie oes te maak","We should have a good harvest","Re lebeletse tjhaho e ntle"]]},
+  {id:19,title:"The Service Station",sub:"Die Motorhawe",vocab:[["Petrol","Petrol","Peterole"],["Olie","Oil","Mafura"],["Pompjoggie","Petrol attendant","Motshedi wa peterole"],["Buitebande","Tyres","Dithaere"],["Binnebande","Tubes","Ditjhupu"],["Filtreerder","Filter","Sefe ya mafura"]],dialogue:[["Ons gooi altyd daar petrol in","We always buy petrol there","Re tshela mafura ka mehla"],["Die pompjoggie gaan self die olie na","The attendant checks the oil","Motshedi wa peterole o lekola mafura"],["Hulle was die motor","They wash the car","Ba hlwekisa koloi"],["Petrol word met geld betaal","Petrol is paid for with money","Mafura a lefellwa ka tjhelete"]]},
+  {id:20,title:"The Town",sub:"Die Dorp",vocab:[["Strate","Streets","Mebila"],["Busse","Buses","Dibese"],["Verkeersligte","Traffic lights","Mabane a biopaballo"],["Winkels","Shops","Dibaka tsa thekiso"],["Slaghuis","Butchery","Dilakga"],["Bank","Bank","Dibanka"],["Apteek","Pharmacy","Dikhemisi"],["Hotel","Hotel","Dihotele"]],dialogue:[["Daar is verskillende soorte motors in die dorp","There are different kinds of cars in town","Ho na le mefuta e fapaneng ya koloi toropong"],["As die verkeerslig groen is kan jy ry","When the light is green you may drive","Ha lebone le le letala o ka kganna"],["Gaan koop vleis by die slaghuis","Go and buy meat at the butchery","Tsa mo reka nama selakgeng"],["Pa trek geld by die bank","Father withdraws money from the bank","Ntate o hula tjhelete bankeng"],["Kry die pille by die apteek","Get the pills at the pharmacy","Fumana dipidisi khemiseng"]]},
+  {id:21,title:"The Clothing Shop",sub:"Die Klerewinkel",vocab:[["Toonbank","Counter","Khaontara"],["Kassier","Cashier","Moamohedi wa tjhelete"],["Hemde","Shirts","Dihempe"],["Broeke","Pants","Marikgwe"],["Baadjies","Jackets","Dibaki"],["Hoede","Hats","Dikatiba"],["Kouse","Socks","Dikausu"],["Dasse","Ties","Ditae"],["Skoene","Shoes","Dieta"],["Rokke","Dresses","Mese"],["Jasse","Overcoats","Dijase"]],dialogue:[["Die kassiere staan agter die toonbank","The cashier stands behind the counter","Moamohedi wa tjhelete o ema kamora khaontara"],["Ek wil 'n hoed koop","I want to buy a hat","Ke batla ho reka katiba"],["My ma het 'n rooi rok gekoop","My mother bought a red dress","Mme o rekile mose o mofubedu"],["Die jasse is vir die winter","The overcoats are for the winter","Dijase tsona ke tsa mariha"]]},
+  {id:22,title:"The Post Office",sub:"Die Poskantoor",vocab:[["Pakette","Parcels","Diphuthelwana"],["Koevert","Envelope","Enfolopo"],["Seël","Stamp","Setempe"],["Adres","Address","Aterese"],["Telegram","Telegram","Telegrama"]],dialogue:[["Plaas jou brief in die koevert","Put your letter in the envelope","Kenya lengolo la hao ka hara enfolopo"],["Plak die seël op die koevert","Stick the stamp on the envelope","Mamarisa setempe hodima enfolopo"],["Die dame stempel die brief","The lady stamps the letter","Mofumahatsana o tempa lengolo"],["Ek wil gou 'n telegram stuur","I want to send a telegram","Ke batla ho romela telegrama ka potlako"]]},
+  {id:23,title:"The Butchery",sub:"Die Slaghuis",vocab:[["Varkvleis","Pork","Nama ya kolobe"],["Beesvleis","Beef","Nama ya kgomo"],["Skaapvleis","Mutton","Nama ya nku"],["Wors","Sausage","Boroso"],["Biltong","Biltong","Sehwapa"],["Hoendervleis","Chicken","Nama ya kgoho"],["Slagter","Butcher","Resilakga"],["Bene","Bones","Masapo"]],dialogue:[["Die vleis hang in die koelkamer","The meat hangs in cold storage","Nama e hakuwe ka ntlong sehatsetsi"],["Daar is vark-, bees-, skaap- en hoendervleis","There is pork, beef, mutton and chicken","Ho na le nama ya kolobe, kgomo, nku, le ya kgoho"],["Ek wil 'n hoender koop","I want to buy a chicken","Ke batla ho reka kgoho"],["Die slagter sny die vleis in porsies","The butcher cuts the meat into portions","Raselakga o seha nama dikatwana ka thipa"]]},
+  {id:24,title:"Building",sub:"Die Bouery",vocab:[["Sement","Cement","Semente"],["Stene","Bricks","Ditene"],["Troffel","Trowel","Torofolo"],["Steier","Scaffold","Sekefole"],["Fondament","Foundation","Motheho"],["Beton","Concrete","Konkereiti"],["Sinkplaat","Galvanised sheets","Masenke"]],dialogue:[["Julle moet die fondamente uitgrawe","You must dig the foundations","Le lokela ho tjheka motheho"],["Meng die beton vir die fondamente","Mix the concrete for the foundations","Tswaka konkereiti bakeng sa motheo"],["Die bouers bou self die muur","The builders build the wall","Diahi di aha lebota"],["Piet sal die mure pleister","Piet will plaster the walls","Piet o tla poleisetera mabota"],["John sal die mure verf","John will paint the walls","John o tla ferefa mabota"]]},
+  {id:25,title:"Parts of the Body",sub:"Liggaamsdele",vocab:[["Kop","Head","Hloho"],["Hare","Hair","Moriri"],["Ore","Ears","Ditsebe"],["Neus","Nose","Nko"],["Mond","Mouth","Molomo"],["Tande","Teeth","Meno"],["Nek","Neck","Molala"],["Bors","Chest","Sefuba"],["Maag","Stomach","Mala"],["Bene","Legs","Menoto"],["Hande","Hands","Diatla"],["Voete","Feet","Maoto"],["Knieë","Knees","Mangole"],["Skouers","Shoulders","Mahetla"],["Naels","Nails","Manala"]],dialogue:[["Ek het swart hare","I have black hair","Ke na le moriri o motsho"],["My ore is groot","My ears are big","Ditsebe tsa ka dikgolo"],["Ek praat met my tong","I speak with my tongue","Ke bua ka leleme la ka"],["Sy het lang bene","She has long legs","O na le masapo a malelele"],["Hy het sterk arms","He has strong arms","O na le matsoho a itekanetseng"]]},
+  {id:26,title:"Days of the Week",sub:"Dae van die Week",vocab:[["Maandag","Monday","Mantaha"],["Dinsdag","Tuesday","Labobedi"],["Woensdag","Wednesday","Laboraro"],["Donderdag","Thursday","Labone"],["Vrydag","Friday","Labohlano"],["Saterdag","Saturday","Moqebelo"],["Sondag","Sunday","Sontaha"]],dialogue:[["Vandag is dit Maandag","It is Monday today","Kajeno lena ke Mantaha"],["Vrydag is die begin van die naweek","The weekend begins on Friday","Labohlano ke mafelo a beke"],["Ons speel Saterdag rugby","Saturday we play rugby","Re tla bapala rakibi ka moqebelo"],["Sondag gaan ons almal kerk toe","Sunday all go to church","Kaofela ha rona re ya kerekeng ka Sontaha"]]},
+  {id:27,title:"Months of the Year",sub:"Maande van die Jaar",vocab:[["Januarie","January","Pherekgong"],["Februarie","February","Tlhakola"],["Maart","March","Tlhakubele"],["April","April","Mmesa"],["Mei","May","Motsheanong"],["Junie","June","Phupjane"],["Julie","July","Phupu"],["Augustus","August","Phato"],["September","September","Lwetse"],["Oktober","October","Mphalane"],["November","November","Pudungwana"],["Desember","December","Tshitwe"]],dialogue:[["Januarie is die eerste maand van die jaar","January is the first month","Pherekgong ke kgwedi ya pele ya selemo"],["Junie is dit vakansie","June is a holiday month","Ka phupjane ke phomolo"],["Julie is dit baie koud","In July it is very cold","Phupu e bata baholo"],["Die wind waai altyd in Augustus","The wind always blows in August","Phato ke kgwedi eo moya o fokang ka yona"]]},
+  {id:28,title:"Seasons",sub:"Seisoene",vocab:[["Somer","Summer","Hlabula"],["Herfs","Autumn","Hwetla"],["Winter","Winter","Mariha"],["Lente","Spring","Selemo"]],dialogue:[["Dit is baie warm in die somer","It is very hot in summer","Ho tjhesa haholo hlabula"],["Dit sneeu gewoonlik in die winter","It usually snows in winter","Le kgethe ha haholo Mariha"],["Daar is mooi bloeisels in die lente","In spring there are pretty blossoms","Selemo difate di ya thunya"]]},
+  {id:29,title:"Time",sub:"Tyd",vocab:[["Een uur","One o'clock","Hora ya pele"],["Twee uur","Two o'clock","Hora ya bobedi"],["Drie uur","Three o'clock","Hora ya boraro"],["Vier uur","Four o'clock","Hora ya bone"],["Vyf uur","Five o'clock","Hora ya bohlano"],["Twaalf uur","Twelve o'clock","Hora ya leshome le metso e mmedi"],["Half","Half past","Halofo ya hora"],["Kwart oor","Quarter past","Metsotso e 15 kamora"],["Kwart voor","Quarter to","Metsotso e 15 pele ho"],["Hoe laat?","What time?","Nako ke mang?"]],dialogue:[["Twaalf uur moet julle tafel dek","Twelve o'clock lay the table","Le lokela ho hlophisa tafole ka hora ya le metso e mmedi"],["Pa kom vyf uur van die werk af","Dad comes from work at five","Ntate o tla ka hora ya bohlano"],["Hoe laat is dit nou?","What is the time?","Nako ke mang?"],["Dit is nou kwart voor sewe","It is quarter to seven","Ke leshome le metso e mehlano pele ho supa"]]},
+  {id:30,title:"Numbers 1–10",sub:"Tel",vocab:[["Een","One","Nngwe"],["Twee","Two","Pedi"],["Drie","Three","Tharo"],["Vier","Four","Nne"],["Vyf","Five","Hlano"],["Ses","Six","Tshelela"],["Sewe","Seven","Supa"],["Agt","Eight","Robedi"],["Nege","Nine","Robong"],["Tien","Ten","Leshome"]],dialogue:[["Piet het een skaap","Piet has one sheep","Piet o na le nku e le nngwe"],["Ek wil vyf beeste koop","I want to buy five cattle","Ke batla ho reka kgomo tse hlano"],["Dit kos tien rand","It costs ten rand","E ja ranta tse leshome"],["Pa het drie motors","Dad has three cars","Ntate o na le makoloi a mararo"]]},
+  {id:31,title:"Colours",sub:"Kleure",vocab:[["Rooi","Red","Kgubedu"],["Groen","Green","Tala"],["Geel","Yellow","Tshehla"],["Oranje","Orange","Mmala wa lamunu"],["Wit","White","Tshweu"],["Swart","Black","Ntsho"],["Pers","Purple","Perese"],["Blou","Blue","Bolou"],["Bruin","Brown","Sootho"]],dialogue:[["Sarie het 'n rooi rok aan","Sarie wears a red dress","Sarie o apere mose o mofubedu"],["Moeder hou van blou","Mother likes blue","Mme o rata mmala o bolou"],["Die gras is groen","The grass is green","Jwang bo botala"],["Pa het 'n wit motor","Dad has a white car","Ntate o na le koloi e Tshweu"],["Hy het swart hare","He has black hair","O na le moriri o motsho"]]},
+  {id:32,title:"Directions",sub:"Rigting",vocab:[["Noord","North","Lebowa"],["Suid","South","Borwa"],["Wes","West","Bophirima"],["Oos","East","Botjhabela"],["Noord-oos","North-east","Leboya-botjhabela"],["Suid-wes","South-west","Borwa-bophirima"]],dialogue:[["Die son kom in die ooste op","The sun rises in the east","Letsatsi ha le tjhaba le tjhaba botjhabela"],["Die son gaan in die weste onder","The sun sets in the west","Letsatsi le dikela bophirima"],["Kaapstad lê suid van Bloemfontein","Cape Town lies south of Bloemfontein","Kapa e borwa ho Bloemfontein"]]},
+  {id:33,title:"Times & Weather",sub:"Tye",vocab:[["Gister","Yesterday","Maobane"],["Môre","Tomorrow","Hosane"],["Vandag","Today","Kajeno"],["Dag","Day","Motsheare"],["Nag","Night","Bosiu"],["Son","Sun","Letsatsi"],["Maan","Moon","Kgwedi"],["Sterre","Stars","Dinaledi"],["Rëen","Rain","Pula"],["Mis","Fog","Mohodi"]],dialogue:[["Gister het dit gereën","It rained yesterday","Maobane pula e nele"],["Die maan skyn in die nag","The moon shines by night","Kgwedi e tjhaba bosiu"],["Die son is warm","The sun is hot","Letsatsi le a tjhesa"],["Die sterre skyn in die aand","The stars shine at night","Dinaledi di hlaha ka shwalane"]]},
+  {id:34,title:"The Hospital",sub:"Die Hospitaal",vocab:[["Dokters","Doctors","Dingaka"],["Verpleegsters","Nurses","Baoki"],["Matrone","Matron","Mookamedi"],["Sale","Wards","Dioto"],["Medisyne","Medicine","Meriana"],["Pille","Pills","Dipidisi"],["Operasie","Operation","Oporeishene"],["Narkose","Anaesthetic","Sethetefatsi"]],dialogue:[["Die dokters ondersoek die pasiënte","The doctors examine the patients","Dingaka di hlahloba bakudi"],["Die suster gee pille uit","The sister gives out pills","Sista o fana ka dipidisi"],["Die narkose laat jou slaap","The anaesthetic makes you sleep","Sethetefatsi se etsa hora o robale"],["My pa kom kuier besoektye vir my","My father visits me in visiting hours","Ntate o nketele ka nako tsa ketelo"]]},
+  {id:35,title:"Diagnoses",sub:"Diagnose",vocab:[["Siek","Ill","Ho kula"],["Verkoue","Cold","Sefuba"],["Kopseer","Headache","Ho opelwa ke hloho"],["Tandpyn","Toothache","Ho opelwa ka Memo"],["Maagpyn","Stomachache","Lehlaba ka maleng"],["Rugpyn","Back pain","Ho opelwa ka mokokotlo"],["Asma","Asthma","Asema"],["Blindederm","Appendix","Lelana"]],dialogue:[["Voel jy siek Piet?","Do you feel ill Piet?","A na o ikutlwa o kulu haholo Piet?"],["Jy het verkoue Sara","You have a cold Sara","O na le sefuba Sara"],["My kop is seer","My head aches","Hloho ya kae ya opa"],["Dokter my tand pyn baie","Doctor my tooth aches badly","Ngaka meno laka le bohloko haholo"],["Jou blindederm het gebars","Your appendix has ruptured","Lelana la hao le tabohile"]]},
+  {id:36,title:"The Church",sub:"Die Kerk",vocab:[["Erediens","Service","Tshebeletso"],["Orrel","Organ","Okono"],["Bybel","Bible","Bebele"],["Predikant","Reverend","Moruti"],["Ouderling","Elder","Baholo"],["Diaken","Deacon","Bateakone"],["Nagmaal","Communion","Selallo"]],dialogue:[["Die banke is van hout gemaak","The seats are made of wood","Dibanka di entswe ka patsi"],["Sara bespeel die orrel","Sara plays the organ","Sara o bapala okono"],["Moenie jou Bybel vergeet nie","Don't forget your Bible","O se ke wa lebala Bebele ya hao"],["Daar is elke Sondagoggend 'n erediens","Every Sunday there is a service","Sontaha se seng le se seng ho na le Tshebeletso"]]},
+  {id:37,title:"The School",sub:"Die Skool",vocab:[["Klaskamer","Classroom","Phaposi tsa boithutelo"],["Saal","Hall","Holo"],["Onderwysers","Teachers","Mesuwe"],["Skoolhoof","Headmaster","Hloho ya sekolo"],["Vakke","Subjects","Dithuto"],["Skoolklere","School uniform","Unifomo ya sekolo"]],dialogue:[["Daar is baie klaskamers by die skool","The school has many classrooms","Ho na le phaposi tse ngata tsa boithutelo sekolong"],["Pouse speel ons op die speelgronde","During break we play on the playground","Ka rako ya Kgefutso re bapalla mabaleng"],["Die skoolhoof is in sy kantoor","The headmaster is in his office","Mosuwe hloho o ka kantorong ya hae"],["Ek is trots op my skoolklere","I am proud of my school uniform","Ke motlotlo ka unifomo ya sekolo"]]},
+  {id:38,title:"The Station",sub:"Die Stasie",vocab:[["Trein","Train","Terene"],["Lokomotief","Locomotive","Hloho ya terene"],["Stoom","Steam","Semoko"],["Stasiemeester","Station master","Mookamedi wa seteishene"],["Spoorstawe","Rails","Seporo sa terene"]],dialogue:[["Die trein fluit as hy by die stasie aankom","The train whistles as it approaches","Terene e yaella ha e atametse seteisheneng"],["Die lokomotief blaas rook uit","The locomotive blows out smoke","Hloho ya terene e ntsha mosi"],["Die stasiemeester is in sy kantoor","The station master is in his office","Mohlokomedi wa seteishene o ka kantorong ya hae"]]},
+  {id:39,title:"The Farm",sub:"Die Plaas",vocab:[["Skape","Sheep","Dinku"],["Beeste","Cattle","Dikgomo"],["Hoenders","Chickens","Dikgoho"],["Varke","Pigs","Dikolobe"],["Bokke","Goats","Dipodi"],["Perde","Horses","Dipere"],["Koring","Wheat","Koro"],["Mielies","Maize","Poone"],["Windpomp","Windmill","Bentemele"]],dialogue:[["Pa ploeg die lande om","Dad ploughs the fields","Ntate o lema masimo"],["Die skape is in die kraal","The sheep are in the pens","Dinku di ka sakeng"],["Vader doseer die bokke","Father doses the goats","Ntate o nwesa dipodi moriana"],["Ons ry op die perde","We ride the horses","Ke palama dipere"],["Die windpomp is stukkend","The windmill is out of order","Pompe sebetsang ka moya e robehile"]]},
+  {id:40,title:"The Salesman",sub:"Die Verkoopsman",vocab:[["Premie","Premium","Tefo ya kgwedi le kgwedi"],["Lewensversekering","Life insurance","Inshorense ya bophelo"],["Deposito","Deposit","Dipositi"],["Lening","Loan","Kadimo"],["Belasting","Tax","Lekgetho"],["Erf","Site","Setsha"],["Teken","Sign","Tekena"]],dialogue:[["Dit is 'n baie goeie belegging","It is an excellent investment","Ke fikisi depositi e ntle haholo"],["Jy moet 'n deposito neersit","You must pay a deposit","O lokela ho beha dipositi"],["Jy kan 'n lening kry","A loan is available for you","O ka fumana kadimo"],["Teken jou naam hier","Sign your name here","Tekene lebitso la hao mona"]]}
+];
+
+let completedLessons = JSON.parse(localStorage.getItem('sesotho_done')||'[]');
+let currentLesson = null;
+let currentAudio = null;
+let audioInterval = null;
+let speeds = [0.75, 1, 1.25, 1.5];
+let speedIdx = 1;
+let quizState = {questions:[],idx:0,score:0,answered:false};
+
+function saveProgress() {
+  localStorage.setItem('sesotho_done', JSON.stringify(completedLessons));
+  updateProgress();
+}
+function updateProgress() {
+  const done = completedLessons.length;
+  document.getElementById('prog-text').textContent = `${done} / 40 lessons`;
+  document.getElementById('prog-fill').style.width = (done/40*100)+'%';
+  document.getElementById('ov-done').textContent = done;
+  document.getElementById('ov-pct').textContent = Math.round(done/40*100)+'%';
+}
+
+function buildLessonList() {
+  const container = document.getElementById('lesson-list');
+  container.innerHTML = '';
+  const categories = [
+    {label:"Greetings & People",range:[1,2]},
+    {label:"Meals & Food",range:[3,5]},
+    {label:"The House",range:[6,16]},
+    {label:"Garden & Town",range:[17,23]},
+    {label:"Building & Body",range:[24,25]},
+    {label:"Time, Numbers & Colours",range:[26,32]},
+    {label:"Health & Community",range:[33,40]}
+  ];
+  categories.forEach(cat => {
+    const label = document.createElement('div');
+    label.className = 'section-label';
+    label.textContent = cat.label;
+    container.appendChild(label);
+    for (let i = cat.range[0]; i <= cat.range[1]; i++) {
+      const lesson = LESSONS[i-1];
+      const done = completedLessons.includes(lesson.id);
+      const hasAudio = !!AUDIO[lesson.id];
+      const card = document.createElement('div');
+      card.className = 'lesson-card' + (done?' done':'') + (hasAudio?' has-audio':'');
+      card.innerHTML = `
+        <div class="lesson-num">${lesson.id}</div>
+        <div class="lesson-info">
+          <div class="lesson-title">${lesson.title}</div>
+          <div class="lesson-sub">${lesson.sub}</div>
+          <div class="lesson-meta">${lesson.vocab.length} words · ${lesson.dialogue.length} phrases</div>
+          ${hasAudio ? '<span class="audio-badge">🎧 Audio</span>' : ''}
+        </div>
+        <div>${done ? '<span style="color:var(--green);font-size:18px">✓</span>' : '<span style="color:var(--muted);font-size:18px">›</span>'}</div>
+      `;
+      card.onclick = () => openLesson(lesson);
+      container.appendChild(card);
+    }
+  });
+}
+
+function openLesson(lesson) {
+  stopAudio();
+  currentLesson = lesson;
+  document.getElementById('detail-title').textContent = `Lesson ${lesson.id}: ${lesson.title}`;
+  document.getElementById('detail-sub').textContent = lesson.sub;
+  buildAudioPlayer(lesson);
+  document.getElementById('lesson-list-view').style.display = 'none';
+  document.getElementById('lesson-detail-view').style.display = 'block';
+  showSection('vocab');
+  window.scrollTo(0,0);
+}
+
+function closeLesson() {
+  stopAudio();
+  document.getElementById('lesson-list-view').style.display = 'block';
+  document.getElementById('lesson-detail-view').style.display = 'none';
+  buildLessonList();
+  window.scrollTo(0,0);
+}
+
+function buildAudioPlayer(lesson) {
+  const wrap = document.getElementById('audio-player-wrap');
+  if (!AUDIO[lesson.id]) { wrap.innerHTML = ''; return; }
+  speedIdx = 1;
+  wrap.innerHTML = `
+    <div class="audio-player" style="margin-top:12px;">
+      <div class="audio-label">🎧 Native Speaker Audio</div>
+      <div class="audio-controls">
+        <button class="play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+        <div class="audio-progress-wrap">
+          <div class="audio-time"><span id="audio-cur">0:00</span><span id="audio-dur">--:--</span></div>
+          <div class="audio-bar" id="audio-bar" onclick="seekAudio(event)">
+            <div class="audio-fill" id="audio-fill"></div>
+          </div>
+        </div>
+        <button class="audio-speed active" id="speed-btn" onclick="cycleSpeed()">1×</button>
+      </div>
+    </div>
+  `;
+  currentAudio = new Audio('audio/' + AUDIO[lesson.id]);
+  currentAudio.onloadedmetadata = () => {
+    document.getElementById('audio-dur').textContent = fmtTime(currentAudio.duration);
+  };
+  currentAudio.ontimeupdate = updateAudioProgress;
+  currentAudio.onended = () => {
+    document.getElementById('play-btn').textContent = '▶';
+    clearInterval(audioInterval);
+  };
+}
+
+function togglePlay() {
+  if (!currentAudio) return;
+  if (currentAudio.paused) {
+    currentAudio.play();
+    document.getElementById('play-btn').textContent = '⏸';
+  } else {
+    currentAudio.pause();
+    document.getElementById('play-btn').textContent = '▶';
+  }
+}
+
+function stopAudio() {
+  if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; currentAudio = null; }
+}
+
+function updateAudioProgress() {
+  if (!currentAudio) return;
+  const pct = (currentAudio.currentTime / currentAudio.duration * 100) || 0;
+  const fill = document.getElementById('audio-fill');
+  const cur = document.getElementById('audio-cur');
+  if (fill) fill.style.width = pct + '%';
+  if (cur) cur.textContent = fmtTime(currentAudio.currentTime);
+}
+
+function seekAudio(e) {
+  if (!currentAudio) return;
+  const bar = document.getElementById('audio-bar');
+  const rect = bar.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  currentAudio.currentTime = pct * currentAudio.duration;
+}
+
+function cycleSpeed() {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  const s = speeds[speedIdx];
+  if (currentAudio) currentAudio.playbackRate = s;
+  const btn = document.getElementById('speed-btn');
+  if (btn) btn.textContent = s + '×';
+}
+
+function fmtTime(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s/60);
+  const sec = Math.floor(s%60).toString().padStart(2,'0');
+  return `${m}:${sec}`;
+}
+
+function showSection(sec) {
+  document.querySelectorAll('.sec-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['vocab','dialogue','quiz'][i] === sec);
+  });
+  document.getElementById('section-vocab').style.display = sec==='vocab'?'block':'none';
+  document.getElementById('section-dialogue').style.display = sec==='dialogue'?'block':'none';
+  document.getElementById('section-quiz').style.display = sec==='quiz'?'block':'none';
+  if (sec==='vocab') buildVocab();
+  else if (sec==='dialogue') buildDialogue();
+  else if (sec==='quiz') buildQuiz();
+}
+
+function buildVocab() {
+  const c = document.getElementById('section-vocab');
+  c.innerHTML = `<div class="vocab-header"><span>Afrikaans</span><span>English</span><span>SeSotho</span></div>`;
+  currentLesson.vocab.forEach(([af,en,st]) => {
+    const d = document.createElement('div');
+    d.className = 'vocab-item';
+    d.innerHTML = `<div><div class="vocab-af">${af}</div><div class="vocab-en">${en}</div></div><div class="vocab-div"></div><div style="text-align:center;font-size:13px;color:var(--muted)">${en}</div><div class="vocab-div"></div><div class="vocab-st">${st}</div>`;
+    // simpler 3-col
+    d.innerHTML = `<div><div class="vocab-af">${af}</div><div class="vocab-en">${en}</div></div><div class="vocab-div"></div><div class="vocab-st">${st}</div>`;
+    c.appendChild(d);
+  });
+}
+
+function buildDialogue() {
+  const c = document.getElementById('section-dialogue');
+  c.innerHTML = '';
+  currentLesson.dialogue.forEach(([af,en,st]) => {
+    const b = document.createElement('div');
+    b.className = 'dialogue-block';
+    b.innerHTML = `<div class="dialogue-af">${af}</div><div class="dialogue-en">${en}</div><div class="dialogue-st">${st}</div>`;
+    c.appendChild(b);
+  });
+  const done = completedLessons.includes(currentLesson.id);
+  const btn = document.createElement('button');
+  btn.className = 'mark-done-btn';
+  btn.style.background = done ? '#1e3d2a' : 'var(--gold)';
+  btn.style.color = done ? 'var(--green)' : '#1a1208';
+  btn.style.border = done ? '1px solid var(--green)' : 'none';
+  btn.textContent = done ? '✓ Lesson Complete' : 'Mark as Complete';
+  btn.onclick = () => {
+    if (!completedLessons.includes(currentLesson.id)) {
+      completedLessons.push(currentLesson.id);
+      saveProgress();
+    }
+    buildDialogue();
+  };
+  c.appendChild(btn);
+}
+
+function buildQuiz() {
+  const c = document.getElementById('section-quiz');
+  c.innerHTML = '';
+  const vocab = [...currentLesson.vocab].sort(() => Math.random()-0.5).slice(0, Math.min(8, currentLesson.vocab.length));
+  quizState.questions = vocab.map(([af,en,st]) => {
+    const wrong = currentLesson.vocab.filter(v=>v[2]!==st).sort(()=>Math.random()-0.5).slice(0,3).map(v=>v[2]);
+    const opts = [st,...wrong].sort(()=>Math.random()-0.5);
+    return {question:af, subtitle:en, correct:st, options:opts};
+  });
+  quizState.idx = 0; quizState.score = 0; quizState.answered = false;
+  renderQuizQuestion(c);
+}
+
+function renderQuizQuestion(c) {
+  c.innerHTML = '';
+  if (quizState.idx >= quizState.questions.length) {
+    const pct = Math.round(quizState.score/quizState.questions.length*100);
+    const emoji = pct>=80?'🌟':pct>=60?'👍':'📖';
+    c.innerHTML = `<div class="quiz-done-card"><div class="quiz-done-icon">${emoji}</div><div class="quiz-done-title">${pct>=80?'Excellent!':pct>=60?'Good Job!':'Keep Practicing!'}</div><div class="quiz-done-sub">Score: ${quizState.score} / ${quizState.questions.length} (${pct}%)</div><button class="retry-btn" onclick="buildQuiz()">Try Again</button></div>`;
+    if (pct>=70 && !completedLessons.includes(currentLesson.id)) {
+      completedLessons.push(currentLesson.id); saveProgress();
+    }
+    return;
+  }
+  const q = quizState.questions[quizState.idx];
+  const scoreDiv = document.createElement('div');
+  scoreDiv.className = 'quiz-score';
+  scoreDiv.innerHTML = `Question <span>${quizState.idx+1}/${quizState.questions.length}</span> · Score <span>${quizState.score}</span>`;
+  c.appendChild(scoreDiv);
+  const card = document.createElement('div');
+  card.className = 'quiz-card';
+  const safeOpts = q.options.map(o => o.replace(/'/g,"&#39;"));
+  const safeCorrect = q.correct.replace(/'/g,"&#39;");
+  card.innerHTML = `
+    <div class="quiz-q-label">Translate to SeSotho</div>
+    <div class="quiz-question">${q.question}<br><small style="font-size:14px;color:var(--muted);font-weight:400">${q.subtitle}</small></div>
+    <div class="quiz-options">${q.options.map((o,i) => `<button class="quiz-opt" data-ans="${safeOpts[i]}" data-correct="${safeCorrect}" onclick="answerQuiz(this)">${o}</button>`).join('')}</div>
+    <div class="quiz-feedback" id="quiz-fb"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">${quizState.idx+1<quizState.questions.length?'Next Question →':'See Results'}</button>
+  `;
+  c.appendChild(card);
+}
+
+function answerQuiz(btn) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+  const answer = btn.dataset.ans;
+  const correct = btn.dataset.correct;
+  btn.closest('.quiz-options').querySelectorAll('.quiz-opt').forEach(o => {
+    o.disabled = true;
+    if (o.dataset.ans === correct) o.classList.add('correct');
+    else if (o === btn && answer !== correct) o.classList.add('wrong');
+  });
+  const fb = document.getElementById('quiz-fb');
+  const nb = document.getElementById('next-btn');
+  if (answer === correct) {
+    quizState.score++;
+    fb.textContent = '✓ Correct!';
+    fb.className = 'quiz-feedback show correct-fb';
+  } else {
+    fb.textContent = `✗ Correct: ${correct}`;
+    fb.className = 'quiz-feedback show wrong-fb';
+  }
+  nb.classList.add('show');
+}
+
+function nextQuestion() {
+  quizState.idx++; quizState.answered = false;
+  renderQuizQuestion(document.getElementById('section-quiz'));
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['lessons','overview'][i]===name));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-'+name)?.classList.add('active');
+}
+
+buildLessonList();
+updateProgress();
+</script>
+</body>
+</html>
